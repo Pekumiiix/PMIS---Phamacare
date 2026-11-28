@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
 import { FormBase, FormField } from "@/components/re-useable/base-form";
+import { PasswordInput } from "@/components/re-useable/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -17,7 +18,7 @@ export default function SignInPage() {
 
   function onSubmit(data: z.infer<typeof SIGN_IN_SCHEMA>) {
     console.log(data);
-    navigate("/point=of-sale", { replace: true });
+    navigate("/point-of-sale", { replace: true });
   }
 
   return (
@@ -49,7 +50,7 @@ export default function SignInPage() {
               {(field) => <Input {...field} className="h-11" />}
             </FormField>
             <FormField form={form} name="password" label="Password">
-              {(field) => <Input {...field} type="password" className="h-11" />}
+              {(field) => <PasswordInput {...field} />}
             </FormField>
 
             <Button
@@ -79,6 +80,20 @@ export default function SignInPage() {
 }
 
 const SIGN_IN_SCHEMA = z.object({
-  username: z.string().min(1, "Username is required"),
-  password: z.string().min(1, "Password is required"),
+  username: z
+    .string({ message: "Username is required" })
+    .min(1, "Username is required"),
+  password: z
+    .string({ message: "Provide a valid password." })
+    .min(8, { message: "Password must be at least 8 characters long" })
+    .regex(/[a-z]/, {
+      message: "Password must contain at least one lowercase letter",
+    })
+    .regex(/[A-Z]/, {
+      message: "Password must contain at least one uppercase letter",
+    })
+    .regex(/[0-9]/, { message: "Password must contain at least one number" })
+    .regex(/[^a-zA-Z0-9]/, {
+      message: "Password must contain at least one special character",
+    }),
 });

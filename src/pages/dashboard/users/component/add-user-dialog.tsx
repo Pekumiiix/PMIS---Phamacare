@@ -5,6 +5,7 @@ import z from "zod";
 import { BaseDialog } from "@/components/re-useable/base-dialog";
 import { FormBase, FormField } from "@/components/re-useable/base-form";
 import { BaseRadioGroup } from "@/components/re-useable/base-radio-group";
+import { PasswordInput } from "@/components/re-useable/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -80,13 +81,7 @@ export function AddUserDialog({ open, setOpen }: IAddUserDialog) {
             )}
           </FormField>
           <FormField form={form} name="password" label="Password">
-            {(field) => (
-              <Input
-                {...field}
-                type="password"
-                className="w-full h-10 border-[#E5E7EB]"
-              />
-            )}
+            {(field) => <PasswordInput {...field} />}
           </FormField>
         </div>
         <div className="w-full flex items-center justify-end gap-2 border-t border-[#E5E7EB] px-6 pt-4">

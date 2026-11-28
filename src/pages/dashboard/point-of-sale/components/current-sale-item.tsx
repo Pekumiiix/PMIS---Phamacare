@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Minus, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -5,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { DrugTypeBadge } from "../../shared/drug-type-badge";
 
 export function CurrentSaleItem() {
+  const [count, setCount] = useState(1);
+
   return (
     <div className="w-full flex flex-col gap-2 px-5 py-3.5 border-b last:border-none border-[#E3E6EB]">
       <div className="flex justify-between">
@@ -29,13 +32,16 @@ export function CurrentSaleItem() {
             <Button
               variant="ghost"
               className="text-xs leading-4 text-[#5B6474] p-0 hover:bg-transparent"
+              onClick={() => setCount((c) => c - 1)}
+              disabled={count === 1}
             >
               <Minus size={14} />
             </Button>
-            <p className="text-sm leading-5 text-[#101828]">1</p>
+            <p className="text-sm leading-5 text-[#101828]">{count}</p>
             <Button
               variant="ghost"
               className="text-xs leading-4 text-[#5B6474] p-0 hover:bg-transparent"
+              onClick={() => setCount((c) => c + 1)}
             >
               <Plus size={14} />
             </Button>
