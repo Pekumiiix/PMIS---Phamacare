@@ -73,7 +73,7 @@ export function ActionColumn({ id }: { id: string }) {
             setOpen(true);
             console.log(id);
           }}
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-1.5 cursor-pointer"
         >
           <Key size={14} strokeWidth={2} color="#5B6474" />
           <p className="text-xs leading-4 font-medium text-[#5B6474]">

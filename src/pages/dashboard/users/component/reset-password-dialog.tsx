@@ -3,9 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 
 import { FormField } from "@/components/re-useable/base-form";
-import { BaseRadioGroup } from "@/components/re-useable/base-radio-group";
+import { PasswordInput } from "@/components/re-useable/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 import { DialogFormWrapper } from "../../shared/dialog-form-wrapper";
@@ -31,13 +30,11 @@ export function ResetPasswordDialog({
   const form = useForm<z.infer<typeof RESET_PASSWORD_SCHEMA>>({
     resolver: zodResolver(RESET_PASSWORD_SCHEMA),
     defaultValues: {
-      passwordMode: "temporary",
-      customPassword: "",
+      newPassword: "",
+      confirmPassword: "",
       signOutNow: true,
     },
   });
-
-  const passwordMode = form.watch("passwordMode");
 
   function onSubmit(data: z.infer<typeof RESET_PASSWORD_SCHEMA>) {
     console.log(data);
@@ -70,40 +67,23 @@ export function ResetPasswordDialog({
         </span>
       </div>
 
-      <FormField form={form} name="passwordMode" label="New password">
+      <FormField form={form} name="newPassword" label="New password">
         {(field) => (
-          <BaseRadioGroup
+          <PasswordInput
             value={field.value as string}
             onChange={field.onChange}
-            options={[
-              {
-                value: "temporary",
-                label: "Generate a temporary password",
-                description:
-                  "Shown once. They choose their own at next sign-in.",
-              },
-              {
-                value: "custom",
-                label: "Set one yourself",
-                description: "For when you’re reading it out at the counter.",
-              },
-            ]}
           />
         )}
       </FormField>
 
-      {passwordMode === "custom" && (
-        <FormField form={form} name="customPassword" label="Password">
-          {(field) => (
-            <Input
-              {...field}
-              value={(field.value as string) ?? ""}
-              placeholder="Enter password to read out"
-              className="h-10 w-full border-[#E5E7EB]"
-            />
-          )}
-        </FormField>
-      )}
+      <FormField form={form} name="confirmPassword" label="Confirm password">
+        {(field) => (
+          <PasswordInput
+            value={field.value as string}
+            onChange={field.onChange}
+          />
+        )}
+      </FormField>
 
       <FormField form={form} name="signOutNow">
         {(field) => (
@@ -130,21 +110,28 @@ export function ResetPasswordDialog({
 
 const RESET_PASSWORD_SCHEMA = z
   .object({
-    passwordMode: z.enum(["temporary", "custom"], {
-      message: "Select how you want to set the password",
-    }),
-    customPassword: z.string().optional(),
+    newPassword: z
+      .string({ message: "Provide a valid password." })
+      .min(8, { message: "Password must be at least 8 characters long" })
+      .regex(/[a-z]/, {
+        message: "Password must contain at least one lowercase letter",
+      })
+      .regex(/[A-Z]/, {
+        message: "Password must contain at least one uppercase letter",
+      })
+      .regex(/[0-9]/, { message: "Password must contain at least one number" })
+      .regex(/[^a-zA-Z0-9]/, {
+        message: "Password must contain at least one special character",
+      }),
+    confirmPassword: z.string({ message: "Please confirm your password." }),
     signOutNow: z.boolean(),
   })
   .superRefine((data, ctx) => {
-    if (
-      data.passwordMode === "custom" &&
-      (!data.customPassword || data.customPassword.trim().length < 6)
-    ) {
+    if (data.newPassword !== data.confirmPassword) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        path: ["customPassword"],
-        message: "Password must be at least 6 characters",
+        path: ["confirmPassword"],
+        message: "Passwords do not match",
       });
     }
   });
