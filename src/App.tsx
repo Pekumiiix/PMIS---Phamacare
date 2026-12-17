@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { DashboardLayout } from "./layouts/dashbaord-layout";
 import SignInPage from "./pages/auth/sign-in";
@@ -10,19 +11,22 @@ import StockAndAlertsPage from "./pages/dashboard/stock-and-alerts";
 import UsersPage from "./pages/dashboard/users";
 
 function App() {
-  return (
-    <Routes>
-      <Route element={<DashboardLayout />}>
-        <Route path="/point-of-sale" element={<PointOfSalePage />} />
-        <Route path="/daily-report" element={<DailyReportPage />} />
-        <Route path="/prescription" element={<PrescriptionPage />} />
-        <Route path="/stock-and-alerts" element={<StockAndAlertsPage />} />
-        <Route path="/audit-trial" element={<AuditTrialPage />} />
-        <Route path="/users" element={<UsersPage />} />
-      </Route>
+  const queryClient = new QueryClient();
 
-      <Route path="/sign-in" element={<SignInPage />} />
-    </Routes>
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Routes>
+        <Route element={<DashboardLayout />}>
+          <Route path="/point-of-sale" element={<PointOfSalePage />} />
+          <Route path="/daily-report" element={<DailyReportPage />} />
+          <Route path="/prescription" element={<PrescriptionPage />} />
+          <Route path="/stock-and-alerts" element={<StockAndAlertsPage />} />
+          <Route path="/audit-trial" element={<AuditTrialPage />} />
+          <Route path="/users" element={<UsersPage />} />
+        </Route>
+        <Route path="/sign-in" element={<SignInPage />} />
+      </Routes>
+    </QueryClientProvider>
   );
 }
 
