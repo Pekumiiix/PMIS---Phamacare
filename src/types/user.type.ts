@@ -1,3 +1,8 @@
+// Models
+
+export type TRoleType =
+  "pharmacist" | "cahsier" | "system_admin" | "store_manager";
+
 // Payloads
 
 export interface IRemoveUserPayload {
@@ -22,7 +27,7 @@ export interface IGetUsersResponse {
     id: string;
     username: string;
     fullname: string;
-    role: string;
+    role: TRoleType;
     initials: string;
     isActive: boolean;
     updatedAt: string;

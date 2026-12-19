@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { accountService } from "@/services/account.service";
 import { authService } from "@/services/auth.service";
@@ -18,5 +18,12 @@ export function useSignOut() {
 
       navigate("/sign-in", { replace: true });
     },
+  });
+}
+
+export function useCurrentUser() {
+  return useQuery({
+    queryKey: ["auth"],
+    queryFn: () => accountService.currentUser(),
   });
 }

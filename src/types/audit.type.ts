@@ -1,5 +1,7 @@
 // Payloads
 
+import type { TRoleType } from "./user.type";
+
 export interface IGetAuditLogsPayload {
   page: number | undefined;
 }
@@ -16,6 +18,6 @@ export interface IGetAuditLogsResponse {
   user: {
     id: string;
     fullname: string;
-    role: string;
+    role: TRoleType;
   };
 }

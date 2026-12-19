@@ -1,4 +1,17 @@
+// Models
+
+export interface IUser {
+  id: string;
+  fullname: string;
+  role: TRoleType;
+  initials: string;
+  updatedAt: string;
+  createdAt: string;
+}
+
 // Payloads
+
+import type { TRoleType } from "./user.type";
 
 export interface ISignInPayload {
   username: string;
@@ -8,14 +21,7 @@ export interface ISignInPayload {
 //Responses
 
 export interface ISignInResponse {
-  user: {
-    id: string;
-    fullname: string;
-    role: string;
-    initials: string;
-    updatedAt: string;
-    createdAt: string;
-  };
+  user: IUser;
   token: string;
 }
 

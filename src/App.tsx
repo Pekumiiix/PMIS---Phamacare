@@ -9,23 +9,26 @@ import PointOfSalePage from "./pages/dashboard/point-of-sale";
 import PrescriptionPage from "./pages/dashboard/prescription";
 import StockAndAlertsPage from "./pages/dashboard/stock-and-alerts";
 import UsersPage from "./pages/dashboard/users";
+import { AuthProvider } from "./providers/auth-provider";
 
 function App() {
   const queryClient = new QueryClient();
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Routes>
-        <Route element={<DashboardLayout />}>
-          <Route path="/point-of-sale" element={<PointOfSalePage />} />
-          <Route path="/daily-report" element={<DailyReportPage />} />
-          <Route path="/prescription" element={<PrescriptionPage />} />
-          <Route path="/stock-and-alerts" element={<StockAndAlertsPage />} />
-          <Route path="/audit-trial" element={<AuditTrialPage />} />
-          <Route path="/users" element={<UsersPage />} />
-        </Route>
-        <Route path="/sign-in" element={<SignInPage />} />
-      </Routes>
+      <AuthProvider>
+        <Routes>
+          <Route element={<DashboardLayout />}>
+            <Route path="/point-of-sale" element={<PointOfSalePage />} />
+            <Route path="/daily-report" element={<DailyReportPage />} />
+            <Route path="/prescription" element={<PrescriptionPage />} />
+            <Route path="/stock-and-alerts" element={<StockAndAlertsPage />} />
+            <Route path="/audit-trial" element={<AuditTrialPage />} />
+            <Route path="/users" element={<UsersPage />} />
+          </Route>
+          <Route path="/sign-in" element={<SignInPage />} />
+        </Routes>
+      </AuthProvider>
     </QueryClientProvider>
   );
 }
