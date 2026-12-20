@@ -1,23 +1,52 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 
+import { ROLE_CONFIG } from "@/components/constants/role-config";
 import {
   BaseTable,
   type TableColumn,
 } from "@/components/re-useable/base-table";
 import { Button } from "@/components/ui/button";
+import { useGetAuditLogs } from "@/hooks/use-audit";
 import { cn } from "@/lib/utils";
+import type { TAuditCategory } from "@/types/audit.type";
+import { formatTime } from "@/utils/date-utils";
 
 import { DashboardWrapper } from "../shared/dashboard-wrapper";
+import { QueryStateWrapper } from "../shared/query-state-wrapper";
 import { ActionColumn, WhoColumn } from "./components/table-columns";
 
 export default function AuditTrialPage() {
-  const [activeFilter, setActiveFilter] = useState<string>("all");
+  const [activeFilter, setActiveFilter] = useState<TAuditCategory | "all">(
+    "all",
+  );
+
+  const {
+    data: auditData,
+    isLoading,
+    isError,
+    refetch: refetchAuditLogs,
+  } = useGetAuditLogs({
+    page: 1,
+    filter: activeFilter === "all" ? undefined : activeFilter,
+  });
+
+  const AUDIT_LOGS = (auditData?.data || []).map((log) => ({
+    id: log.logId,
+    time: formatTime(log.createdAt),
+    who: {
+      name: log.user.fullName,
+      role: ROLE_CONFIG[log.user.role],
+    },
+    action: { action: log.action, tag: log.category },
+    details: log.details,
+    "log-id": log.logId,
+  }));
 
   const data =
     activeFilter === "all"
-      ? AUDIT_DATA
-      : AUDIT_DATA.filter((row) => {
+      ? AUDIT_LOGS
+      : AUDIT_LOGS.filter((row) => {
           const tag = row.action.tag;
 
           return tag === activeFilter;
@@ -42,13 +71,13 @@ export default function AuditTrialPage() {
       <>
         <div className="flex items-center gap-1.5">
           {[
-            "all",
-            "sales",
-            "stock",
-            "prescription",
-            "user",
-            "login",
-            "system",
+            "all" as const,
+            "sales" as const,
+            "stock" as const,
+            "prescription" as const,
+            "user" as const,
+            "session" as const,
+            "system" as const,
           ].map((filter) => {
             const isActive = activeFilter === filter;
 
@@ -69,17 +98,29 @@ export default function AuditTrialPage() {
           })}
         </div>
 
-        <BaseTable
-          columns={TABLE_COLUMNS}
-          data={TABLE_DATA}
-          keyExtractor={(row) => row.id}
-          classNames={{
-            table: "border-2 border-[#E3E6EB] bg-white rounded-[12px]",
-            tableHeader: "[&_tr]:border-[#E3E6EB]",
-            tableHead: "text-xs font-medium leading-4 text-[#5B6474]",
-            tableRow: "border-[#E3E6EB]",
-          }}
-        />
+        <QueryStateWrapper
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={!TABLE_DATA.length}
+          loadingText="Loading audit logs..."
+          errorTitle="Failed to load audit logs"
+          errorMessage="Something went wrong while fetching audit logs. Please try again."
+          emptyTitle="No audit logs found"
+          emptyMessage="There are no audit logs available at the moment."
+          onRetry={refetchAuditLogs}
+        >
+          <BaseTable
+            columns={TABLE_COLUMNS}
+            data={TABLE_DATA}
+            keyExtractor={(row) => row.id}
+            classNames={{
+              table: "border-2 border-[#E3E6EB] bg-white rounded-[12px]",
+              tableHeader: "[&_tr]:border-[#E3E6EB]",
+              tableHead: "text-xs font-medium leading-4 text-[#5B6474]",
+              tableRow: "border-[#E3E6EB]",
+            }}
+          />
+        </QueryStateWrapper>
       </>
     </DashboardWrapper>
   );
@@ -91,113 +132,6 @@ const TABLE_COLUMNS: TableColumn<IAuditTrialRow>[] = [
   { key: "action", label: "Action" },
   { key: "details", label: "Details" },
   { key: "log-id", label: "Log ID" },
-];
-
-const AUDIT_DATA = [
-  {
-    id: "1",
-    time: "14:06:21",
-    who: { name: "Grace Mensah", role: "Cashier" },
-    action: { action: "Sale completed", tag: "sales" as const },
-    details: "S-20934 · 3 items · £12.20 · Card",
-    "log-id": "L-88412",
-  },
-  {
-    id: "2",
-    time: "14:05:58",
-    who: { name: "Grace Mensah", role: "Cashier" },
-    action: { action: "Sale blocked", tag: "sales" as const },
-    details: "Vitamin C 1000mg — batch VTC-2303 expired 08 Nov",
-    "log-id": "L-88411",
-  },
-  {
-    id: "3",
-    time: "13:58:40",
-    who: { name: "Priya Shah", role: "Store Manager" },
-    action: { action: "Batch added", tag: "stock" as const },
-    details: "Ibuprofen 200mg · IBU-2312 · 90 units · exp 11 May 2027",
-    "log-id": "L-88410",
-  },
-  {
-    id: "4",
-    time: "13:42:12",
-    who: { name: "Grace Mensah", role: "Cashier" },
-    action: { action: "Prescription entered", tag: "prescription" as const },
-    details: "RX-0418 · Amoxicillin 500mg · patient M. Collins",
-    "log-id": "L-88409",
-  },
-  {
-    id: "5",
-    time: "13:30:04",
-    who: { name: "Daniel Okafor", role: "Pharmacist" },
-    action: { action: "Prescription verified", tag: "prescription" as const },
-    details: "RX-0415 · Omeprazole 20mg",
-    "log-id": "L-88408",
-  },
-  {
-    id: "6",
-    time: "12:51:33",
-    who: { name: "Priya Shah", role: "Store Manager" },
-    action: { action: "Order placed", tag: "stock" as const },
-    details: "PO-0192 · Metformin 500mg × 120 · MediSupply Ltd",
-    "log-id": "L-88407",
-  },
-  {
-    id: "7",
-    time: "12:30:02",
-    who: { name: "Leah Ward", role: "Cashier" },
-    action: { action: "Signed in", tag: "login" as const },
-    details: "Till 2",
-    "log-id": "L-88406",
-  },
-  {
-    id: "8",
-    time: "11:47:19",
-    who: { name: "Priya Shah", role: "Store Manager" },
-    action: { action: "Batch removed", tag: "stock" as const },
-    details: "Vitamin C 1000mg · VTC-2302 · 6 units · expired",
-    "log-id": "L-88405",
-  },
-  {
-    id: "9",
-    time: "10:15:44",
-    who: { name: "Tom Reid", role: "System Admin" },
-    action: { action: "User deactivated", tag: "user" as const },
-    details: "sadeyemi (Pharmacist)",
-    "log-id": "L-88404",
-  },
-  {
-    id: "10",
-    time: "09:47:51",
-    who: { name: "Daniel Okafor", role: "Pharmacist" },
-    action: { action: "Prescription rejected", tag: "prescription" as const },
-    details: "RX-0413 · doctor name missing",
-    "log-id": "L-88403",
-  },
-  {
-    id: "11",
-    time: "09:14:08",
-    who: { name: "Priya Shah", role: "Store Manager" },
-    action: { action: "Signed in", tag: "login" as const },
-    details: "Back office",
-    "log-id": "L-88402",
-  },
-  {
-    id: "12",
-    time: "08:02:37",
-    who: { name: "Grace Mensah", role: "Cashier" },
-    action: { action: "Signed in", tag: "login" as const },
-    details: "Till 1",
-    "log-id": "L-88401",
-  },
-  {
-    id: "13",
-    time: "02:00:00",
-    who: { name: "System", role: "-" },
-    action: { action: "Scheduled backup", tag: "system" as const },
-    details: "Completed · 48.2 MB · BACKUP-NAS-01",
-    "log-id": "L-88400",
-  },
 ];
 
 interface IAuditTrialRow {

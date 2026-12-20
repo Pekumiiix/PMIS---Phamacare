@@ -5,8 +5,11 @@ import {
   BaseTable,
   type TableColumn,
 } from "@/components/re-useable/base-table";
+import { useGetUsers } from "@/hooks/use-user";
+import { formatTime } from "@/utils/date-utils";
 
 import { DashboardWrapper } from "../shared/dashboard-wrapper";
+import { QueryStateWrapper } from "../shared/query-state-wrapper";
 import { AddUserDialog } from "./component/add-user-dialog";
 import {
   ActionColumn,
@@ -17,6 +20,22 @@ import {
 
 export default function UsersPage() {
   const [openUserDialog, setOpenUserDialog] = useState(false);
+
+  const { data, isLoading, isError, refetch } = useGetUsers();
+
+  const TABLE_DATA: UserRow[] = (data?.data.users || []).map((user) => ({
+    id: user.id,
+    name: (
+      <NameColumn
+        initials={user.initials}
+        fullName={user.fullName}
+        username={user.username}
+      />
+    ),
+    role: <RoleColumn role={user.role} />,
+    "last-sign-in": formatTime(user.updatedAt),
+    status: <StatusColumn status={user.isActive} />,
+  }));
 
   return (
     <DashboardWrapper
@@ -31,18 +50,30 @@ export default function UsersPage() {
       }}
     >
       <>
-        <BaseTable
-          columns={TABLE_COLUMNS}
-          data={TABLE_DATA}
-          keyExtractor={(row) => row.id}
-          extraCell={(row) => <ActionColumn id={row.id} />}
-          classNames={{
-            table: "border-2 border-[#E3E6EB] bg-white rounded-[12px]",
-            tableHeader: "[&_tr]:border-[#E3E6EB]",
-            tableHead: "text-xs font-medium leading-4 text-[#5B6474]",
-            tableRow: "border-[#E3E6EB]",
-          }}
-        />
+        <QueryStateWrapper
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={!TABLE_DATA.length}
+          loadingText="Loading audit logs..."
+          errorTitle="Failed to load users"
+          errorMessage="Something went wrong while fetching users. Please try again."
+          emptyTitle="No users found"
+          emptyMessage="There are no users available at the moment."
+          onRetry={refetch}
+        >
+          <BaseTable
+            columns={TABLE_COLUMNS}
+            data={TABLE_DATA}
+            keyExtractor={(row) => row.id}
+            extraCell={(row) => <ActionColumn id={row.id} />}
+            classNames={{
+              table: "border-2 border-[#E3E6EB] bg-white rounded-[12px]",
+              tableHeader: "[&_tr]:border-[#E3E6EB]",
+              tableHead: "text-xs font-medium leading-4 text-[#5B6474]",
+              tableRow: "border-[#E3E6EB]",
+            }}
+          />
+        </QueryStateWrapper>
 
         <div className="flex flex-col gap-3">
           <p className="text-base font-semibold leading-6 text-[#101828]">
@@ -73,51 +104,6 @@ const TABLE_COLUMNS: TableColumn<UserRow>[] = [
   { key: "role", label: "Role" },
   { key: "last-sign-in", label: "Last Sign In" },
   { key: "status", label: "Status" },
-];
-
-const TABLE_DATA: UserRow[] = [
-  {
-    id: "1",
-    name: <NameColumn name="Grace Mensah" />,
-    role: <RoleColumn role="cashier" />,
-    "last-sign-in": "Today, 08:02",
-    status: <StatusColumn status="active" />,
-  },
-  {
-    id: "2",
-    name: <NameColumn name="Daniel Okafor" />,
-    role: <RoleColumn role="pharmacist" />,
-    "last-sign-in": "Today, 07:55",
-    status: <StatusColumn status="active" />,
-  },
-  {
-    id: "3",
-    name: <NameColumn name="Priya Shah" />,
-    role: <RoleColumn role="store_manager" />,
-    "last-sign-in": "Today, 09:14",
-    status: <StatusColumn status="active" />,
-  },
-  {
-    id: "4",
-    name: <NameColumn name="Tom Reid" />,
-    role: <RoleColumn role="system_admin" />,
-    "last-sign-in": "Yesterday, 17:40",
-    status: <StatusColumn status="active" />,
-  },
-  {
-    id: "5",
-    name: <NameColumn name="Leah Ward" />,
-    role: <RoleColumn role="cashier" />,
-    "last-sign-in": "Today, 12:30",
-    status: <StatusColumn status="active" />,
-  },
-  {
-    id: "6",
-    name: <NameColumn name="Samuel Adeyemi" />,
-    role: <RoleColumn role="pharmacist" />,
-    "last-sign-in": "28 Oct, 16:12",
-    status: <StatusColumn status="inactive" />,
-  },
 ];
 
 const ROLE_DETAILS = [

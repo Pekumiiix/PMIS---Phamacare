@@ -1,11 +1,7 @@
 import { LogOut } from "lucide-react";
 
-import { AuditIcon } from "@/components/icons/audit";
-import { PointOfSaleIcon } from "@/components/icons/point-of-sale";
-import { PrescriptionIcon } from "@/components/icons/prescription";
-import { ReportIcon } from "@/components/icons/report";
-import { StocksIcons } from "@/components/icons/stocks";
-import { UsersIcon } from "@/components/icons/users";
+import { ROLE_CONFIG } from "@/components/constants/role-config";
+import { getAccessibleSidebarLinks } from "@/components/constants/user-route";
 import { Button } from "@/components/ui/button";
 import {
   Sidebar,
@@ -15,10 +11,15 @@ import {
   SidebarHeader,
   SidebarMenu,
 } from "@/components/ui/sidebar";
+import { useAuth } from "@/providers/auth-provider";
 
 import { SidebarLinks } from "../components/sidebar-links";
 
 export function AppSidebar() {
+  const { user, signOut } = useAuth();
+
+  const accessibleLinks = getAccessibleSidebarLinks(user?.role);
+
   return (
     <Sidebar className="h-screen sticky top-0 left-0 bg-[#0F1729] px-3">
       <SidebarHeader className="flex flex-row items-center gap-2.5 p-5 bg-[#0F1729]">
@@ -30,33 +31,13 @@ export function AppSidebar() {
       <SidebarContent className="px-3 bg-[#0F1729] p-0">
         <SidebarGroup>
           <SidebarMenu className="flex flex-col gap-1">
-            <SidebarLinks
-              icon={PointOfSaleIcon}
-              label="Point of Sale"
-              href="/point-of-sale"
-            />
-            <SidebarLinks
-              icon={PrescriptionIcon}
-              label="Prescription"
-              href="/prescription"
-            />
-            <SidebarLinks
-              icon={StocksIcons}
-              label="Stock and alerts"
-              href="/stock-and-alerts"
-            />
-            <SidebarLinks
-              icon={ReportIcon}
-              label="Daily reports"
-              href="/daily-report"
-            />
-            <SidebarLinks
-              icon={AuditIcon}
-              label="Audit trial"
-              href="/audit-trial"
-            />
-
-            <SidebarLinks icon={UsersIcon} label="Users" href="/users" />
+            {accessibleLinks.map((link) => (
+              <SidebarLinks
+                icon={link.icon}
+                label={link.label}
+                href={link.href}
+              />
+            ))}
           </SidebarMenu>
         </SidebarGroup>
       </SidebarContent>
@@ -64,20 +45,25 @@ export function AppSidebar() {
         <div className="flex items-center justify-between py-4.25 border-t border-[#2A3C5A]">
           <div className="flex items-center gap-2">
             <p className="flex items-center justify-center rounded-full size-8 bg-[#2A3C5A] text-xs font-semibold leading-4 text-[#F3EFE6] text-center">
-              GM
+              {user?.initials}
             </p>
 
             <div className="flex flex-col">
               <p className="text-sm font-medium leading-5 text-[#F3EFE6]">
-                Grace Mensah
+                {user?.fullName}
               </p>
-              <p className="text-xs leading-4 text-[#9AA8BF]">Cashier</p>
+              {user?.role && (
+                <p className="text-xs leading-4 text-[#9AA8BF]">
+                  {ROLE_CONFIG[user?.role]}
+                </p>
+              )}
             </div>
           </div>
 
           <Button
             variant="ghost"
             className="size-7 rounded-full hover:bg-[#2A3C5A]"
+            onClick={() => signOut.mutate()}
           >
             <LogOut size={16} color="#9AA8BF" strokeWidth={2} />
           </Button>

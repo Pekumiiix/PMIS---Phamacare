@@ -5,7 +5,7 @@ import type { IGetAuditLogsPayload } from "@/types/audit.type";
 
 export function useGetAuditLogs(payload: IGetAuditLogsPayload) {
   return useQuery({
-    queryKey: ["audit-logs"],
+    queryKey: ["audit-logs", payload],
     queryFn: () => auditService.getAuditLogs(payload),
   });
 }

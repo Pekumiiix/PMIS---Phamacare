@@ -1,5 +1,4 @@
 import { useForm } from "react-hook-form";
-import { useNavigate } from "react-router";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 
@@ -7,18 +6,25 @@ import { FormBase, FormField } from "@/components/re-useable/base-form";
 import { PasswordInput } from "@/components/re-useable/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useAuth } from "@/providers/auth-provider";
 
 export default function SignInPage() {
-  const navigate = useNavigate();
+  const { signIn } = useAuth();
 
   const form = useForm({
     resolver: zodResolver(SIGN_IN_SCHEMA),
-    defaultValues: {},
+    defaultValues: {
+      username: "",
+      password: "",
+    },
   });
 
   function onSubmit(data: z.infer<typeof SIGN_IN_SCHEMA>) {
-    console.log(data);
-    navigate("/point-of-sale", { replace: true });
+    signIn.mutate(data, {
+      onSuccess: () => {
+        form.reset();
+      },
+    });
   }
 
   return (

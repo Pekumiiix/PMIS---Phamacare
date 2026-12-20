@@ -9,18 +9,30 @@ import {
 } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { TableCell } from "@/components/ui/table";
-import { getInitials } from "@/utils/string-utils";
 
 import { ResetPasswordDialog } from "./reset-password-dialog";
 
-export function NameColumn({ name }: { name: string }) {
+export function NameColumn({
+  initials,
+  fullName,
+  username,
+}: {
+  initials: string;
+  fullName: string;
+  username: string;
+}) {
   return (
     <div className="flex items-center gap-3">
       <p className="size-8 rounded-full flex items-center justify-center bg-[#F5F6F8] text-xs font-semibold leading-4 text-[#101828]">
-        {getInitials(name)}
+        {initials}
       </p>
 
-      <p className="text-sm font-medium leading-5 text-[#101828]">{name}</p>
+      <div className="flex flex-col">
+        <p className="text-sm font-medium leading-5 text-[#101828]">
+          {fullName}
+        </p>
+        <p className="text-xs leading-4 text-[#5B6474]">{username}</p>
+      </div>
     </div>
   );
 }
@@ -46,8 +58,8 @@ export function RoleColumn({ role }: { role: TRoles }) {
   );
 }
 
-export function StatusColumn({ status }: { status: "active" | "inactive" }) {
-  const [isActive, setIsActive] = useState<boolean>(status === "active");
+export function StatusColumn({ status }: { status: boolean }) {
+  const [isActive, setIsActive] = useState<boolean>(status);
 
   return (
     <div className="flex items-center gap-2">

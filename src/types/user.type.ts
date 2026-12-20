@@ -1,7 +1,7 @@
 // Models
 
 export type TRoleType =
-  "pharmacist" | "cahsier" | "system_admin" | "store_manager";
+  "pharmacist" | "cashier" | "system_admin" | "store_manager";
 
 // Payloads
 
@@ -26,7 +26,7 @@ export interface IGetUsersResponse {
   users: {
     id: string;
     username: string;
-    fullname: string;
+    fullName: string;
     role: TRoleType;
     initials: string;
     isActive: boolean;

@@ -2,7 +2,7 @@
 
 export interface IUser {
   id: string;
-  fullname: string;
+  fullName: string;
   role: TRoleType;
   initials: string;
   updatedAt: string;
