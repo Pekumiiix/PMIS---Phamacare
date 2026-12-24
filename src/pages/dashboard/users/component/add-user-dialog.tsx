@@ -8,20 +8,28 @@ import { BaseRadioGroup } from "@/components/re-useable/base-radio-group";
 import { PasswordInput } from "@/components/re-useable/password-input";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCreateUser } from "@/hooks/use-user";
 
 export function AddUserDialog({ open, setOpen }: IAddUserDialog) {
+  const { mutate, isPending } = useCreateUser();
+
   const form = useForm<z.infer<typeof ADD_USER_SCHEMA>>({
     resolver: zodResolver(ADD_USER_SCHEMA),
     defaultValues: {
-      fullname: "",
+      fullName: "",
+      username: "",
       role: "cashier",
       password: "",
     },
   });
 
   function onSubmit(data: z.infer<typeof ADD_USER_SCHEMA>) {
-    console.log(data);
-    setOpen(false);
+    mutate(data, {
+      onSuccess: () => {
+        form.reset();
+        setOpen(false);
+      },
+    });
   }
 
   return (
@@ -41,7 +49,12 @@ export function AddUserDialog({ open, setOpen }: IAddUserDialog) {
     >
       <FormBase form={form} onSubmit={onSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-4 px-4">
-          <FormField form={form} name="fullname" label="Full Name">
+          <FormField form={form} name="fullName" label="Full Name">
+            {(field) => (
+              <Input {...field} className="w-full h-10 border-[#E5E7EB]" />
+            )}
+          </FormField>
+          <FormField form={form} name="username" label="Username">
             {(field) => (
               <Input {...field} className="w-full h-10 border-[#E5E7EB]" />
             )}
@@ -97,9 +110,10 @@ export function AddUserDialog({ open, setOpen }: IAddUserDialog) {
           <Button
             type="submit"
             className="size-fit flex items-center gap-1.5 bg-[#0F1729] rounded-[8px] py-1.75 px-3.5 hover:bg-[#0F1729]/95"
+            disabled={isPending}
           >
             <span className="text-sm font-medium text-white">
-              Create Account
+              {isPending ? "Creating Account..." : "Create Account"}
             </span>
           </Button>
         </div>
@@ -109,7 +123,8 @@ export function AddUserDialog({ open, setOpen }: IAddUserDialog) {
 }
 
 const ADD_USER_SCHEMA = z.object({
-  fullname: z.string().min(1, { message: "Full name is required" }),
+  fullName: z.string().min(1, { message: "Full name is required" }),
+  username: z.string().min(1, { message: "Username is required" }),
   role: z.enum(["cashier", "pharmacist", "store_manager", "system_admin"], {
     message: "Role is required",
   }),

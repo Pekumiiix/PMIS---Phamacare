@@ -51,6 +51,7 @@ const ACTION_CONFIG: Record<TAuditAction, string> = {
   user_deactivated: "User Deactivated",
   user_activated: "User Activated",
   user_deleted: "User Deleted",
+  user_created: "User Created",
   prescription_rejected: "Prescription Rejected",
   scheduled_backup: "Scheduled Backup",
   password_reset: "Password Reset",

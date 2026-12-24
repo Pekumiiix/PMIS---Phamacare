@@ -1,4 +1,5 @@
 import type { FieldValues, UseFormReturn } from "react-hook-form";
+import { Loader } from "lucide-react";
 
 import { BaseDialog } from "@/components/re-useable/base-dialog";
 import { FormBase } from "@/components/re-useable/base-form";
@@ -13,6 +14,7 @@ export function DialogFormWrapper<T extends FieldValues>({
   children,
   title,
   description,
+  isLoading = false,
 }: IDialogFormQrapper<T>) {
   return (
     <BaseDialog
@@ -42,8 +44,13 @@ export function DialogFormWrapper<T extends FieldValues>({
             variant="outline"
             className="w-full h-fit flex items-center gap-1.5 rounded-[8px] py-1.75 px-3.5 border-[#E3E6EB]"
             onClick={() => setOpen(false)}
+            disabled={isLoading}
           >
-            <span className="text-sm font-medium">Cancel</span>
+            {isLoading ? (
+              <Loader size={16} className="animate-spin" />
+            ) : (
+              <span className="text-sm font-medium">Cancel</span>
+            )}
           </Button>
         </div>
       </FormBase>
@@ -60,4 +67,5 @@ interface IDialogFormQrapper<T extends FieldValues> {
   description: string;
   confirmText: string;
   children: React.ReactNode;
+  isLoading?: boolean;
 }

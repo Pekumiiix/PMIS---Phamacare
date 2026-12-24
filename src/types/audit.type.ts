@@ -15,6 +15,7 @@ export type TAuditAction =
   | "user_deactivated"
   | "user_activated"
   | "user_deleted"
+  | "user_created"
   | "prescription_rejected"
   | "scheduled_backup"
   | "password_reset";

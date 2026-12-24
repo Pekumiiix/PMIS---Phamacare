@@ -34,7 +34,7 @@ export default function UsersPage() {
     ),
     role: <RoleColumn role={user.role} />,
     "last-sign-in": formatTime(user.updatedAt),
-    status: <StatusColumn status={user.isActive} />,
+    status: <StatusColumn status={user.isActive} id={user.id} />,
   }));
 
   return (
@@ -65,7 +65,19 @@ export default function UsersPage() {
             columns={TABLE_COLUMNS}
             data={TABLE_DATA}
             keyExtractor={(row) => row.id}
-            extraCell={(row) => <ActionColumn id={row.id} />}
+            extraCell={(row) => {
+              const user = data?.data.users.find((user) => user.id === row.id);
+              if (!user) return null;
+              return (
+                <ActionColumn
+                  id={row.id}
+                  fullName={user.fullName}
+                  username={user.username}
+                  role={user.role}
+                  initials={user.initials}
+                />
+              );
+            }}
             classNames={{
               table: "border-2 border-[#E3E6EB] bg-white rounded-[12px]",
               tableHeader: "[&_tr]:border-[#E3E6EB]",

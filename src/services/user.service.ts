@@ -1,5 +1,6 @@
 import type { IApiResponse, TDefaultApiResponse } from "@/types/api.type";
 import type {
+  ICreateUserPayload,
   IGetUsersResponse,
   IRemoveUserPayload,
   IResetPasswordPayload,
@@ -10,6 +11,10 @@ import { apiClient } from "@/utils/api-utils";
 class UserService {
   getUsers() {
     return apiClient<IApiResponse<IGetUsersResponse>>("get", "/users");
+  }
+
+  createUser(payload: ICreateUserPayload) {
+    return apiClient<TDefaultApiResponse>("post", "/users", payload);
   }
 
   removeUser(payload: IRemoveUserPayload) {

@@ -2,30 +2,24 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import z from "zod";
 
+import { ROLE_CONFIG } from "@/components/constants/role-config";
 import { FormField } from "@/components/re-useable/base-form";
 import { PasswordInput } from "@/components/re-useable/password-input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import { useResetPassword } from "@/hooks/use-user";
+import type { TRoleType } from "@/types/user.type";
 
 import { DialogFormWrapper } from "../../shared/dialog-form-wrapper";
 
 export function ResetPasswordDialog({
   open,
   setOpen,
-  user = {
-    name: "Grace Mensah",
-    username: "gmensah",
-    role: "Cashier",
-  },
+  user,
 }: IResetPasswordDialog) {
+  const { mutate, isPending } = useResetPassword();
+
   const firstName = user.name.trim().split(/\s+/)[0] || user.name;
-  const initials = user.name
-    .trim()
-    .split(/\s+/)
-    .map((part) => part[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
 
   const form = useForm<z.infer<typeof RESET_PASSWORD_SCHEMA>>({
     resolver: zodResolver(RESET_PASSWORD_SCHEMA),
@@ -37,8 +31,20 @@ export function ResetPasswordDialog({
   });
 
   function onSubmit(data: z.infer<typeof RESET_PASSWORD_SCHEMA>) {
-    console.log(data);
-    setOpen(false);
+    mutate(
+      {
+        userId: user.id,
+        newPassword: data.newPassword,
+        signUserOut: data.signOutNow,
+        confirmPassword: data.confirmPassword,
+      },
+      {
+        onSuccess: () => {
+          form.reset();
+          setOpen(false);
+        },
+      },
+    );
   }
 
   return (
@@ -50,11 +56,12 @@ export function ResetPasswordDialog({
       title={`Reset password for ${firstName}`}
       description="Their current password stops working as soon as you reset it."
       confirmText="Reset password"
+      isLoading={isPending}
     >
       <div className="flex items-center justify-between rounded-xl bg-[#F3F4F6] px-4 py-3.5">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-sm font-medium text-[#111827]">
-            {initials}
+            {user.initials}
           </div>
           <div>
             <p className="text-sm font-medium text-[#111827]">{user.name}</p>
@@ -63,7 +70,7 @@ export function ResetPasswordDialog({
         </div>
 
         <span className="rounded-md bg-[#FEE2E2] px-2.5 py-0.5 text-xs font-medium text-[#B91C1C]">
-          {user.role}
+          {ROLE_CONFIG[user.role]}
         </span>
       </div>
 
@@ -139,9 +146,11 @@ const RESET_PASSWORD_SCHEMA = z
 interface IResetPasswordDialog {
   open: boolean;
   setOpen: (open: boolean) => void;
-  user?: {
+  user: {
+    id: string;
     name: string;
     username: string;
-    role: string;
+    role: TRoleType;
+    initials: string;
   };
 }

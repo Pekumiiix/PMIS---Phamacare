@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { userService } from "@/services/user.service";
 import type {
+  ICreateUserPayload,
   IRemoveUserPayload,
   IResetPasswordPayload,
   IUpdateProfilePayload,
@@ -11,6 +12,18 @@ export function useGetUsers() {
   return useQuery({
     queryKey: ["users"],
     queryFn: () => userService.getUsers(),
+  });
+}
+
+export function useCreateUser() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ICreateUserPayload) =>
+      userService.createUser(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+    },
   });
 }
 

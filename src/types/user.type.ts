@@ -5,6 +5,13 @@ export type TRoleType =
 
 // Payloads
 
+export interface ICreateUserPayload {
+  fullName: string;
+  username: string;
+  role: TRoleType;
+  password: string;
+}
+
 export interface IRemoveUserPayload {
   userId: string;
 }
@@ -13,6 +20,7 @@ export interface IResetPasswordPayload {
   userId: string;
   newPassword: string;
   signUserOut: boolean | undefined;
+  confirmPassword: string;
 }
 
 export interface IUpdateProfilePayload {
