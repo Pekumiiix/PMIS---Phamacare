@@ -1,4 +1,6 @@
-import { DrugTypeBadge, type TDrugType } from "../../shared/drug-type-badge";
+import type { TDrugType } from "@/types/batch.type";
+
+import { DrugTypeBadge } from "../../shared/drug-type-badge";
 
 export function DrugNameColumn({ name, type }: IDrugNameColumn) {
   return (

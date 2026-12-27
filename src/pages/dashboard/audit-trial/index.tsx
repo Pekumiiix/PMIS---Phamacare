@@ -7,7 +7,7 @@ import {
   type TableColumn,
 } from "@/components/re-useable/base-table";
 import { Button } from "@/components/ui/button";
-import { useGetAuditLogs } from "@/hooks/use-audit";
+import { useExportAuditLogs, useGetAuditLogs } from "@/hooks/use-audit";
 import { cn } from "@/lib/utils";
 import type { TAuditCategory } from "@/types/audit.type";
 import { formatTime } from "@/utils/date-utils";
@@ -20,6 +20,9 @@ export default function AuditTrialPage() {
   const [activeFilter, setActiveFilter] = useState<TAuditCategory | "all">(
     "all",
   );
+
+  const { mutate: downloadAudit, isPending: isDownloadingAudit } =
+    useExportAuditLogs();
 
   const {
     data: auditData,
@@ -61,11 +64,12 @@ export default function AuditTrialPage() {
   return (
     <DashboardWrapper
       page="Audit Trial"
-      description="Every change to stock or sales by staff is recorded here and can’t be edited (SRS-003)"
+      description="Every change to stock or sales by staff is recorded here and can’t be edited or deleted. You can export the audit logs for your records."
       outlineAction={{
         icon: Download,
         label: "Export",
-        action: () => console.log("Button clicked"),
+        action: () => downloadAudit(undefined),
+        isLoading: isDownloadingAudit,
       }}
     >
       <>

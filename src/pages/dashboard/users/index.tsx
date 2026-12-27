@@ -33,7 +33,7 @@ export default function UsersPage() {
       />
     ),
     role: <RoleColumn role={user.role} />,
-    "last-sign-in": formatTime(user.updatedAt),
+    "last-sign-in": formatTime(user.lastLoginAt || ""),
     status: <StatusColumn status={user.isActive} id={user.id} />,
   }));
 

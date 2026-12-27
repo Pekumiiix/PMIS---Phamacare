@@ -4,7 +4,7 @@ import { apiClient } from "@/utils/api-utils";
 
 class ReportService {
   getReport() {
-    return apiClient<IApiResponse<IGetReportResponse>>("get", "/report");
+    return apiClient<IApiResponse<IGetReportResponse>>("get", "/daily-report");
   }
 }
 

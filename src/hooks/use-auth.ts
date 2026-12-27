@@ -18,9 +18,7 @@ export function useSignIn() {
       authService.setToken(response.data.token);
 
       queryClient.setQueryData(["auth"], {
-        data: {
-          user: response.data.user,
-        },
+        data: response.data.user,
       });
 
       navigate(from, { replace: true });

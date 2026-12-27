@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { CircleOff, Plus, Truck } from "lucide-react";
 
+import { useGetAlert } from "@/hooks/use-alert";
+import { formatTime } from "@/utils/date-utils";
+
 import { DashboardWrapper } from "../shared/dashboard-wrapper";
+import { QueryStateWrapper } from "../shared/query-state-wrapper";
 import { AddStockBatchDialog } from "./components/add-stock-batch-dialog";
 import { AlertContainer } from "./components/alert-container";
 import { ExpiredItems } from "./components/expired-items";
@@ -12,6 +16,8 @@ import { OrderNewDrugsDialog } from "./components/order-new-drug-dialog";
 export default function StockAndAlertsPage() {
   const [openStockBatchDialog, setOpenStockBatchDialog] = useState(false);
   const [openOrderNewDrugDialog, setOpenOrderNewDrugDialog] = useState(false);
+
+  const { data: alertData, isLoading, isError, refetch } = useGetAlert();
 
   return (
     <DashboardWrapper
@@ -29,48 +35,93 @@ export default function StockAndAlertsPage() {
       }}
     >
       <>
-        <div className="w-full flex flex-col bg-white rounded-[12px] overflow-hidden">
-          <div className="flex items-center gap-3 py-4 px-5 bg-[#FDECEA]">
-            <CircleOff strokeWidth={2} color="#B42318" size={17} />
-            <span className="font-semibold text-base leading-6 text-[#B42318]">
-              3 expired batches on the shelf
-            </span>
-            <span className="text-sm leading-5 text-[#B42318]">
-              Sales are blocked. Take them off the shelf today.
-            </span>
+        <QueryStateWrapper
+          isLoading={isLoading}
+          isError={isError}
+          isEmpty={false}
+          loadingText="Loading alerts and stock report..."
+          errorTitle="Failed to load alerts and stock reports"
+          errorMessage="Something went wrong. Please try again."
+          onRetry={refetch}
+        >
+          {!!alertData?.data.expiredDrugs.length && (
+            <div className="w-full flex flex-col bg-white rounded-[12px] overflow-hidden">
+              <div className="flex items-center gap-3 py-4 px-5 bg-[#FDECEA]">
+                <CircleOff strokeWidth={2} color="#B42318" size={17} />
+                <span className="font-semibold text-base leading-6 text-[#B42318]">
+                  {alertData.data.expiredDrugs.length} expired batches on the
+                  shelf
+                </span>
+                <span className="text-sm leading-5 text-[#B42318]">
+                  Sales are blocked. Take them off the shelf today.
+                </span>
+              </div>
+
+              {alertData.data.expiredDrugs.map((item) => (
+                <ExpiredItems
+                  key={item.id}
+                  batch={item.batchNumber}
+                  unit={item.quantity}
+                  drug={item.name}
+                  expired_at={formatTime(item.expiryDate)}
+                />
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-8">
+            <AlertContainer
+              isLowStock={false}
+              title="Near expiry — sell these first"
+              count={alertData?.data.nearExpiryDrugs.length || 0}
+              caption="Within 60 days. FEFO already offers them first at the till."
+            >
+              <QueryStateWrapper
+                isError={false}
+                isLoading={false}
+                isEmpty={!alertData?.data.nearExpiryDrugs.length}
+                emptyMessage="There are currently no drugs that'll expire soon"
+              >
+                <div className="flex flex-col">
+                  {alertData?.data.nearExpiryDrugs.map((item) => (
+                    <NearExpiryItem
+                      key={item.id}
+                      id={item.batchNumber}
+                      drug={item.name}
+                      unit={item.quantity}
+                      days_left={formatTime(item.expiryDate)}
+                      expires_at={item.expiryDate}
+                    />
+                  ))}
+                </div>
+              </QueryStateWrapper>
+            </AlertContainer>
+
+            <AlertContainer
+              title="Low stock — reorder"
+              count={alertData?.data.lowStockDrugs.length || 0}
+              caption="Within 60 days. FEFO already offers them first at the till."
+            >
+              <QueryStateWrapper
+                isError={false}
+                isLoading={false}
+                isEmpty={!alertData?.data.lowStockDrugs.length}
+                emptyMessage="There are currently no low stock drugs"
+              >
+                <div className="flex flex-col">
+                  {alertData?.data.lowStockDrugs.map((item) => (
+                    <LowStockItem
+                      key={item.id}
+                      drug={item.name}
+                      suggestion={item.reorderAt}
+                      unit_left={item.quantity}
+                    />
+                  ))}
+                </div>
+              </QueryStateWrapper>
+            </AlertContainer>
           </div>
-
-          {EXPIRED_ITEMS.map((item) => (
-            <ExpiredItems key={item.batch} {...item} />
-          ))}
-        </div>
-
-        <div className="grid grid-cols-2 gap-8">
-          <AlertContainer
-            isLowStock={false}
-            title="Near expiry — sell these first"
-            count={4}
-            caption="Within 60 days. FEFO already offers them first at the till."
-          >
-            <div className="flex flex-col">
-              {NEAR_EXPIRY_ITEMS.map((item) => (
-                <NearExpiryItem key={item.id} {...item} />
-              ))}
-            </div>
-          </AlertContainer>
-
-          <AlertContainer
-            title="Low stock — reorder"
-            count={3}
-            caption="Within 60 days. FEFO already offers them first at the till."
-          >
-            <div className="flex flex-col">
-              {LOW_STOCK_ITEMS.map((item) => (
-                <LowStockItem key={item.drug} {...item} />
-              ))}
-            </div>
-          </AlertContainer>
-        </div>
+        </QueryStateWrapper>
 
         <AddStockBatchDialog
           open={openStockBatchDialog}

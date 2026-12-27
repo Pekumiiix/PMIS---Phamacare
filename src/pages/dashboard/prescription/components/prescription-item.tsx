@@ -1,6 +1,11 @@
+import { useSearchParams } from "react-router";
 import { cn } from "cn";
 
+import { Button } from "@/components/ui/button";
+import type { TPrescriptionStatus } from "@/types/prescription.type";
+
 export function PrescriptionItem({
+  id,
   name,
   drug,
   unit,
@@ -8,20 +13,29 @@ export function PrescriptionItem({
   status,
   isActive = false,
 }: IPrescriptionItem) {
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  function handleClick() {
+    searchParams.set("prescriptionId", id);
+    setSearchParams(searchParams);
+  }
+
   return (
-    <div
+    <Button
+      variant="ghost"
+      onClick={handleClick}
       className={cn(
-        "flex justify-between border-t border-t-[#E3E6EB] border-l-2 py-3.5 px-5",
+        "w-full h-fit flex justify-between items-start border-t border-t-[#E3E6EB] border-l-2 py-3.5 px-5 rounded-none hover:bg-[#F2EEFC]",
         {
           "bg-[#F2EEFC] border-l-[#101828]": isActive,
           "bg-white border-l-transparent": !isActive,
         },
       )}
     >
-      <div className="flex flex-col">
+      <div className="flex flex-col items-start">
         <p className="text-base leading-6 font-medium text-[#101828]">{name}</p>
         <p className="text-sm leading-5 text-[#5B6474]">
-          {drug} x {unit}
+          {drug} x {unit}...
         </p>
       </div>
 
@@ -31,11 +45,14 @@ export function PrescriptionItem({
           {status && <PrescriptionStatusBadge status={status} />}
         </div>
       </div>
-    </div>
+    </Button>
   );
 }
 
-const PRESCRIPTION_STATUS_CONFIG: Record<TPrescriptionStatus, any> = {
+const PRESCRIPTION_STATUS_CONFIG: Record<
+  string,
+  { bg: string; color: string }
+> = {
   rejected: { bg: "#FDECEA", color: "#B42318" },
   verified: { bg: "#E7F8EF", color: "#067647" },
 };
@@ -54,9 +71,8 @@ function PrescriptionStatusBadge({ status }: { status: TPrescriptionStatus }) {
   );
 }
 
-type TPrescriptionStatus = "rejected" | "verified";
-
 interface IPrescriptionItem {
+  id: string;
   name: string;
   drug: string;
   unit: number;

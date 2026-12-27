@@ -4,6 +4,7 @@ import type {
   IGetPrescriptionByIdPayload,
   IGetPrescriptionByIdResponse,
   IGetPrescriptionResponse,
+  IUpdatePrescriptionStatusPayload,
 } from "@/types/prescription.type";
 import { apiClient } from "@/utils/api-utils";
 
@@ -26,10 +27,11 @@ class PrescriptionService {
     );
   }
 
-  updatePrescriptionStatus(payload: IGetPrescriptionByIdPayload) {
+  updatePrescriptionStatus(payload: IUpdatePrescriptionStatusPayload) {
     return apiClient<TDefaultApiResponse>(
       "patch",
       `/prescription/${payload.prescriptionId}`,
+      { status: payload.status },
     );
   }
 }

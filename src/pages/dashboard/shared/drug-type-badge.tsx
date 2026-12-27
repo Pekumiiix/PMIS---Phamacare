@@ -1,8 +1,10 @@
+import type { TDrugType } from "@/types/batch.type";
+
 import type { IBadgeConfig } from "../point-of-sale/components/drug-item";
 
 const TYPE_CONFIG: Record<TDrugType, IBadgeConfig> = {
-  "over-the-counter": { bg: "#EEF1F5", color: "#5B6474", text: "OTC" },
-  "prescription-only": { bg: "#F2EEFC", color: "#6941C6", text: "POM" },
+  otc: { bg: "#EEF1F5", color: "#5B6474", text: "OTC" },
+  pom: { bg: "#F2EEFC", color: "#6941C6", text: "POM" },
 };
 
 export function DrugTypeBadge({ type }: { type: TDrugType }) {
@@ -18,5 +20,3 @@ export function DrugTypeBadge({ type }: { type: TDrugType }) {
     </p>
   );
 }
-
-export type TDrugType = "prescription-only" | "over-the-counter";

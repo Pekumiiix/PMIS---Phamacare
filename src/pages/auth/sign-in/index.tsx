@@ -1,5 +1,6 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { LoaderCircle } from "lucide-react";
 import { z } from "zod";
 
 import { FormBase, FormField } from "@/components/re-useable/base-form";
@@ -62,8 +63,13 @@ export default function SignInPage() {
             <Button
               type="submit"
               className="w-full h-10.5 rounded-[8px] bg-[#0F1729] text-white text-[15px] leading-5.75 font-medium"
+              disabled={signIn.isPending}
             >
-              Sign In
+              {signIn.isPending ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                "Sign In"
+              )}
             </Button>
           </FormBase>
         </div>

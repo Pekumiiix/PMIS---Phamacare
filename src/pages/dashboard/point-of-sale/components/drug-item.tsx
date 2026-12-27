@@ -1,27 +1,39 @@
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import type { TDrugType } from "@/types/batch.type";
+import type { TDrugCondtion } from "@/types/drug.type";
+import { formatTime } from "@/utils/date-utils";
 
 import { DrugTypeBadge } from "../../shared/drug-type-badge";
 
-export function DrugItem() {
+export function DrugItem({
+  name,
+  type,
+  expiryDate,
+  quantity,
+  pricePerUnit,
+  batchNumber,
+  condition,
+}: IDrugItem) {
   return (
     <div className="flex justify-between py-3 px-4 border-b last:border-none border-[#E3E6EB]">
       <div className="flex flex-col gap-2">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2">
             <p className="text-base leading-6 font-medium text-[#101828]">
-              Amoxicillin 500mg
+              {name}
             </p>
-            <DrugTypeBadge type="prescription-only" />
-            <DrugTypeBadge type="over-the-counter" />
+            <DrugTypeBadge type={type} />
           </div>
           <p className="text-xs leading-4 text-[#5B6474]">Capsules × 21</p>
         </div>
 
         <div className="flex items-center gap-4">
-          <p className="text-xs leading-4 text-[#5B6474]">96 in stock</p>
-          <p className="text-base leading-6 text-[#101828]">£6.80</p>
+          <p className="text-xs leading-4 text-[#5B6474]">
+            {quantity} in stock
+          </p>
+          <p className="text-base leading-6 text-[#101828]">£{pricePerUnit}</p>
           <Button
             variant="outline"
             className="border-[#CFD4DC] py-2.25 px-4.75"
@@ -32,14 +44,13 @@ export function DrugItem() {
         </div>
       </div>
 
-      <div className="flex flex-col">
+      <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">
-          <p className="text-xs leading-4 text-[#101828]">AMX-2401</p>
-          <SafetyBadge safety="safe" />
-          <SafetyBadge safety="sell_first" />
+          <p className="text-xs leading-4 text-[#101828]">{batchNumber}</p>
+          {condition !== "expired" && <SafetyBadge safety={condition} />}
         </div>
         <p className="text-xs leading-4 text-[#5B6474]">
-          Exp 2 Jan 2027 · earliest of 2
+          Exp {formatTime(expiryDate)}
         </p>
       </div>
     </div>
@@ -72,6 +83,16 @@ function SafetyBadge({ safety }: { safety: TSafety }) {
 }
 
 type TSafety = "safe" | "sell_first";
+
+interface IDrugItem {
+  name: string;
+  type: TDrugType;
+  quantity: number;
+  expiryDate: string;
+  pricePerUnit: number;
+  batchNumber: string;
+  condition: TDrugCondtion;
+}
 
 export interface IBadgeConfig {
   bg: string;

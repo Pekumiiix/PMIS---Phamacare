@@ -14,15 +14,7 @@ import type { TRoleType } from "@/types/user.type";
 
 import { ResetPasswordDialog } from "./reset-password-dialog";
 
-export function NameColumn({
-  initials,
-  fullName,
-  username,
-}: {
-  initials: string;
-  fullName: string;
-  username: string;
-}) {
+export function NameColumn({ initials, fullName, username }: INameColumn) {
   return (
     <div className="flex items-center gap-3">
       <p className="size-8 rounded-full flex items-center justify-center bg-[#F5F6F8] text-xs font-semibold leading-4 text-[#101828]">
@@ -113,7 +105,6 @@ export function ActionColumn({
           <div
             onClick={() => {
               setOpen(true);
-              console.log(id);
             }}
             className="flex items-center gap-1.5 cursor-pointer"
           >
@@ -149,6 +140,12 @@ export function ActionColumn({
       />
     </>
   );
+}
+
+interface INameColumn {
+  initials: string;
+  fullName: string;
+  username: string;
 }
 
 interface IRoleConfig {

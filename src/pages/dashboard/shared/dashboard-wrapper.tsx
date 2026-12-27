@@ -1,5 +1,6 @@
 import { isValidElement } from "react";
 import { cn } from "cn";
+import { LoaderCircle } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
@@ -27,9 +28,18 @@ export function DashboardWrapper({
               variant="outline"
               className="size-fit flex items-center gap-1.5 rounded-[8px] py-1.75 px-3.5 border-[#E3E6EB]"
               onClick={outlineAction.action}
+              disabled={outlineAction.isLoading}
             >
-              <outlineAction.icon className="size-4" />
-              <span className="text-sm font-medium">{outlineAction.label}</span>
+              {outlineAction.isLoading ? (
+                <LoaderCircle className="size-4 animate-spin" />
+              ) : (
+                <>
+                  <outlineAction.icon className="size-4" />
+                  <span className="text-sm font-medium">
+                    {outlineAction.label}
+                  </span>
+                </>
+              )}
             </Button>
           )}
 
@@ -65,6 +75,7 @@ interface IDashboardWrapper {
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;
     label: string;
     action: () => void;
+    isLoading?: boolean;
   };
   defaultAction?: {
     icon: React.ComponentType<React.SVGProps<SVGSVGElement>>;

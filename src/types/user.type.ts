@@ -40,5 +40,6 @@ export interface IGetUsersResponse {
     isActive: boolean;
     updatedAt: string;
     createdAt: string;
+    lastLoginAt: string | null;
   }[];
 }

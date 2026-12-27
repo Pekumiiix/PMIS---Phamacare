@@ -4,6 +4,7 @@ import { prescriptionService } from "@/services/presricption.service";
 import type {
   ICreatePrescriptionPayload,
   IGetPrescriptionByIdPayload,
+  IUpdatePrescriptionStatusPayload,
 } from "@/types/prescription.type";
 
 export function useGetPrescriptions() {
@@ -29,16 +30,16 @@ export function useGetPrescriptionById(payload: IGetPrescriptionByIdPayload) {
   return useQuery({
     queryKey: ["prescriptions", payload.prescriptionId],
     queryFn: () => prescriptionService.getPrescriptionById(payload),
+    enabled: payload.prescriptionId.trim() !== "",
   });
 }
 
-export function useUpdatePrescriptionStatus(
-  payload: IGetPrescriptionByIdPayload,
-) {
+export function useUpdatePrescriptionStatus() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => prescriptionService.updatePrescriptionStatus(payload),
+    mutationFn: (payload: IUpdatePrescriptionStatusPayload) =>
+      prescriptionService.updatePrescriptionStatus(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["prescriptions"] });
     },

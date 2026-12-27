@@ -1,184 +1,242 @@
-import { useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useState } from "react";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Minus, Plus, Search } from "lucide-react";
+import { Minus, Plus, Search, Trash2 } from "lucide-react";
 import z from "zod";
 
 import { BaseDatePicker } from "@/components/re-useable/base-date-picker";
 import { FormField } from "@/components/re-useable/base-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useDebounce } from "@/hooks/use-debounce";
+import { useSearchDrugs } from "@/hooks/use-drug";
+import { useCreatePrescription } from "@/hooks/use-prescriptoin";
 
 import { DialogFormWrapper } from "../../shared/dialog-form-wrapper";
-
-interface IPomMedicineOption {
-  id: string;
-  name: string;
-  classification: "POM";
-  packaging: string;
-  fefoBatch: string;
-  expiryLabel: string;
-  daysLeft: number;
-  availableStock: number;
-}
-
-const POM_MEDICINE_CATALOG: IPomMedicineOption[] = [
-  {
-    id: "med-amox-500",
-    name: "Amoxicillin 500mg",
-    classification: "POM",
-    packaging: "Capsules × 21",
-    fefoBatch: "AMX-2401",
-    expiryLabel: "2 Jan 2027",
-    daysLeft: 53,
-    availableStock: 96,
-  },
-  {
-    id: "med-met-500",
-    name: "Metformin 500mg",
-    classification: "POM",
-    packaging: "Tablets × 28",
-    fefoBatch: "MET-1904",
-    expiryLabel: "18 Mar 2027",
-    daysLeft: 128,
-    availableStock: 45,
-  },
-  {
-    id: "med-ator-20",
-    name: "Atorvastatin 20mg",
-    classification: "POM",
-    packaging: "Tablets × 28",
-    fefoBatch: "ATV-8812",
-    expiryLabel: "10 Apr 2027",
-    daysLeft: 151,
-    availableStock: 60,
-  },
-];
 
 export function EnterPrescriptionDialog({
   open,
   setOpen,
 }: IEnterPrescriptionDialog) {
-  const [searchQuery, setSearchQuery] = useState("Amoxicillin 500mg");
+  const [searchQuery, setSearchQuery] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
+  const [selectedDrugs, setSelectedDrugs] = useState<Record<string, Drug>>({});
 
-  const form = useForm<z.infer<typeof ENTER_PRESCRIPTION_SCHEMA>>({
+  const debouncedSearchQuery = useDebounce(searchQuery, 500);
+
+  const { data: searchResults, isFetching } = useSearchDrugs({
+    query: debouncedSearchQuery.trim(),
+    page: 1,
+  });
+
+  const { mutate, isPending } = useCreatePrescription();
+
+  const drugs = [...((searchResults?.data?.drugs ?? []) as Drug[])].sort(
+    (a, b) => Date.parse(a.expiryDate) - Date.parse(b.expiryDate),
+  );
+
+  const form = useForm<PrescriptionValues>({
     resolver: zodResolver(ENTER_PRESCRIPTION_SCHEMA),
     defaultValues: {
-      medicineId: "med-amox-500",
-      quantity: 1,
       patientName: "",
-      patientDob: undefined,
-      prescribingDoctor: "",
-      dateOnSlip: new Date("2026-11-06"),
-      surgeryOrPractice: "",
+      patientEmail: "",
+      doctorName: "",
+      issueDate: undefined,
+      drugs: [],
     },
   });
 
-  const selectedMedicineId = form.watch("medicineId");
-  const quantity = form.watch("quantity");
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "drugs",
+  });
 
-  const selectedMedicine = useMemo(
-    () =>
-      POM_MEDICINE_CATALOG.find((med) => med.id === selectedMedicineId) ??
-      POM_MEDICINE_CATALOG[0],
-    [selectedMedicineId],
-  );
+  const items = useWatch({ control: form.control, name: "drugs" });
 
-  const filteredMedicines = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    if (!query) return POM_MEDICINE_CATALOG;
-    return POM_MEDICINE_CATALOG.filter((med) =>
-      med.name.toLowerCase().includes(query),
-    );
-  }, [searchQuery]);
+  const drugsError =
+    form.formState.errors.drugs?.root?.message ??
+    form.formState.errors.drugs?.message;
 
-  function handleSelectMedicine(medicine: IPomMedicineOption) {
-    form.setValue("medicineId", medicine.id, { shouldValidate: true });
-    form.setValue("quantity", 1, { shouldValidate: true });
-    setSearchQuery(medicine.name);
+  function handleSelectDrug(drug: Drug) {
+    setSelectedDrugs((prev) => ({ ...prev, [drug.id]: drug }));
+    append({ drugId: drug.id, quantity: 1, dosage: "" });
+    form.clearErrors("drugs");
+    setSearchQuery("");
     setShowDropdown(false);
   }
 
-  function onSubmit(data: z.infer<typeof ENTER_PRESCRIPTION_SCHEMA>) {
-    console.log(data);
-    setOpen(false);
+  function setQuantity(index: number, quantity: number) {
+    form.setValue(`drugs.${index}.quantity`, quantity, {
+      shouldValidate: true,
+    });
+  }
+
+  function resetDialog() {
+    form.reset();
+    setSearchQuery("");
+    setSelectedDrugs({});
+    setShowDropdown(false);
+  }
+
+  function handleOpenChange(nextOpen: boolean) {
+    if (!nextOpen) resetDialog();
+    setOpen(nextOpen);
+  }
+
+  function onSubmit(data: PrescriptionValues) {
+    const payload = {
+      ...data,
+      issueDate: toISODate(data.issueDate),
+      drugs: data.drugs.map((item) => ({
+        ...item,
+        dosage: item.dosage?.trim() || undefined,
+      })),
+    };
+
+    mutate(payload, {
+      onSuccess: () => {
+        handleOpenChange(false);
+      },
+    });
   }
 
   return (
     <DialogFormWrapper
       open={open}
-      setOpen={setOpen}
+      setOpen={handleOpenChange}
       form={form}
       onSubmit={onSubmit}
       title="Enter prescription"
-      description="Copy the details from the paper slip. It saves as RX-0419 and waits for a pharmacist to verify it."
+      description="Copy the details from the paper slip. A pharmacist verifies it after you save."
       confirmText="Save for verification"
+      isLoading={isPending}
     >
-      <FormField
-        form={form}
-        name="medicineId"
-        label="Medicine"
-        description="Batch picked by FEFO — the earliest in-date expiry on the shelf."
-      >
-        {() => (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
-              <Input
-                value={searchQuery}
-                onFocus={() => setShowDropdown(true)}
-                onBlur={() => setTimeout(() => setShowDropdown(false), 150)}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setShowDropdown(true);
-                }}
-                placeholder="Search medicine by name"
-                className="h-10 w-full border-[#E5E7EB] pl-9"
-              />
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-[#111827]">Medicines</p>
+          <p className="text-xs text-[#6B7280]">
+            Results are listed by earliest expiry first.
+          </p>
+        </div>
 
-              {showDropdown && filteredMedicines.length > 0 && (
-                <div className="absolute z-20 mt-1 w-full rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-md">
-                  {filteredMedicines.map((med) => (
-                    <Button
-                      variant="ghost"
-                      key={med.id}
-                      type="button"
-                      onMouseDown={() => handleSelectMedicine(med)}
-                      className="flex w-full items-center justify-between px-3 py-2 text-left text-sm hover:bg-[#F3F4F6]"
-                    >
-                      <span className="font-medium text-[#111827]">
-                        {med.name}
-                      </span>
-                      <span className="text-xs text-[#6B7280]">
-                        {med.packaging} · {med.availableStock} in stock
-                      </span>
-                    </Button>
-                  ))}
-                </div>
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9CA3AF]" />
+          <Input
+            value={searchQuery}
+            onFocus={() => setShowDropdown(true)}
+            onBlur={() => setShowDropdown(false)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setShowDropdown(true);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") e.preventDefault();
+            }}
+            placeholder="Search medicine by name"
+            aria-label="Search medicine by name"
+            className="h-10 w-full border-[#E5E7EB] pl-9"
+          />
+
+          {showDropdown && (
+            <div
+              // Stops the input blurring while the list is clicked or scrolled
+              onMouseDown={(e) => e.preventDefault()}
+              className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-[#E5E7EB] bg-white py-1 shadow-md"
+            >
+              {drugs.length === 0 && (
+                <p className="px-3 py-2 text-sm text-[#6B7280]">
+                  {isFetching ? "Searching..." : "No medicines found"}
+                </p>
               )}
-            </div>
 
-            {selectedMedicine && (
-              <div className="flex items-center justify-between gap-3 rounded-xl bg-[#F3F4F6] px-4 py-3.5">
+              {drugs.map((drug) => {
+                const added = fields.some((field) => field.drugId === drug.id);
+                const expired = isExpired(drug);
+                const outOfStock = drug.quantity < 1;
+
+                return (
+                  <Button
+                    variant="ghost"
+                    key={drug.id}
+                    type="button"
+                    disabled={added || expired || outOfStock}
+                    onClick={() => handleSelectDrug(drug)}
+                    className="flex h-auto w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-[#F3F4F6]"
+                  >
+                    <span className="truncate font-medium text-[#111827]">
+                      {drug.name}
+                    </span>
+                    <span className="shrink-0 text-xs text-[#6B7280]">
+                      {added
+                        ? "Added"
+                        : expired
+                          ? "Expired"
+                          : outOfStock
+                            ? "Out of stock"
+                            : `${drug.type.toUpperCase()} · ${drug.quantity} in stock`}
+                    </span>
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {fields.map((field, index) => {
+          const drug = selectedDrugs[field.drugId];
+          if (!drug) return null;
+
+          const quantity = items?.[index]?.quantity ?? 1;
+          const daysLeft = getDaysLeft(drug.expiryDate);
+
+          return (
+            <div
+              key={field.id}
+              className="space-y-3 rounded-xl bg-[#F3F4F6] px-4 py-3.5"
+            >
+              <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-[#111827]">
-                      {selectedMedicine.name}
+                    <p className="truncate text-sm font-medium text-[#111827]">
+                      {drug.name}
                     </p>
                     <span className="rounded-md bg-[#EDE9FE] px-2 py-0.5 text-xs font-medium text-[#6D28D9]">
-                      {selectedMedicine.classification}
+                      {drug.type.toUpperCase()}
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-[#6B7280]">
-                    {selectedMedicine.packaging} · batch{" "}
-                    {selectedMedicine.fefoBatch} · exp{" "}
-                    {selectedMedicine.expiryLabel}{" "}
-                    <span className="font-medium text-[#B45309]">
-                      · {selectedMedicine.daysLeft}d left
+                    Batch {drug.batchNumber} · exp{" "}
+                    {formatExpiry(drug.expiryDate)}{" "}
+                    <span
+                      className={
+                        drug.condition === "sell_first"
+                          ? "font-medium text-[#B45309]"
+                          : undefined
+                      }
+                    >
+                      · {daysLeft}d left
                     </span>
                   </p>
                 </div>
+
+                <Button
+                  variant="ghost"
+                  type="button"
+                  aria-label={`Remove ${drug.name}`}
+                  onClick={() => remove(index)}
+                  className="h-9 w-9 shrink-0 text-[#6B7280] hover:text-[#B91C1C]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <Input
+                  {...form.register(`drugs.${index}.dosage`)}
+                  placeholder="Dosage, e.g. 1 capsule 3 times daily"
+                  aria-label={`Dosage for ${drug.name}`}
+                  className="h-9 min-w-0 flex-1 border-[#E5E7EB] bg-white"
+                />
 
                 <div className="flex shrink-0 items-center rounded-lg border border-[#E5E7EB] bg-white">
                   <Button
@@ -186,12 +244,8 @@ export function EnterPrescriptionDialog({
                     type="button"
                     aria-label="Decrease quantity"
                     disabled={quantity <= 1}
-                    onClick={() =>
-                      form.setValue("quantity", Math.max(1, quantity - 1), {
-                        shouldValidate: true,
-                      })
-                    }
-                    className="flex h-9 w-9 items-center justify-center text-[#6B7280] transition-colors hover:text-[#111827] disabled:opacity-40"
+                    onClick={() => setQuantity(index, quantity - 1)}
+                    className="h-9 w-9 text-[#6B7280] hover:text-[#111827] disabled:opacity-40"
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </Button>
@@ -202,24 +256,20 @@ export function EnterPrescriptionDialog({
                     variant="ghost"
                     type="button"
                     aria-label="Increase quantity"
-                    disabled={quantity >= selectedMedicine.availableStock}
-                    onClick={() =>
-                      form.setValue(
-                        "quantity",
-                        Math.min(selectedMedicine.availableStock, quantity + 1),
-                        { shouldValidate: true },
-                      )
-                    }
-                    className="flex h-9 w-9 items-center justify-center text-[#6B7280] transition-colors hover:text-[#111827] disabled:opacity-40"
+                    disabled={quantity >= drug.quantity}
+                    onClick={() => setQuantity(index, quantity + 1)}
+                    className="h-9 w-9 text-[#6B7280] hover:text-[#111827] disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               </div>
-            )}
-          </div>
-        )}
-      </FormField>
+            </div>
+          );
+        })}
+
+        {drugsError && <p className="text-sm text-red-600">{drugsError}</p>}
+      </div>
 
       <FormField form={form} name="patientName" label="Patient name">
         {(field) => (
@@ -232,21 +282,19 @@ export function EnterPrescriptionDialog({
         )}
       </FormField>
 
-      <FormField
-        form={form}
-        name="patientDob"
-        label="Patient date of birth (optional)"
-      >
+      <FormField form={form} name="patientEmail" label="Patient email">
         {(field) => (
-          <BaseDatePicker date={field.value as Date} setDate={field.onChange} />
+          <Input
+            {...field}
+            type="email"
+            value={(field.value as string) ?? ""}
+            placeholder="robert.hale@example.com"
+            className="h-10 w-full border-[#E5E7EB]"
+          />
         )}
       </FormField>
 
-      <FormField
-        form={form}
-        name="prescribingDoctor"
-        label="Prescribing doctor"
-      >
+      <FormField form={form} name="doctorName" label="Prescribing doctor">
         {(field) => (
           <Input
             {...field}
@@ -259,7 +307,7 @@ export function EnterPrescriptionDialog({
 
       <FormField
         form={form}
-        name="dateOnSlip"
+        name="issueDate"
         label="Date on slip"
         description="Prescriptions are valid for 6 months"
       >
@@ -267,36 +315,86 @@ export function EnterPrescriptionDialog({
           <BaseDatePicker date={field.value as Date} setDate={field.onChange} />
         )}
       </FormField>
-
-      <FormField
-        form={form}
-        name="surgeryOrPractice"
-        label="Surgery or practice (optional)"
-      >
-        {(field) => (
-          <Input
-            {...field}
-            value={(field.value as string) ?? ""}
-            placeholder="Northgate Medical Centre"
-            className="h-10 w-full border-[#E5E7EB]"
-          />
-        )}
-      </FormField>
     </DialogFormWrapper>
   );
 }
 
-const ENTER_PRESCRIPTION_SCHEMA = z.object({
-  medicineId: z.string().min(1, { message: "Medicine is required" }),
-  quantity: z.number().min(1, { message: "Quantity must be at least 1" }),
-  patientName: z.string().min(1, { message: "Patient name is required" }),
-  patientDob: z.date().optional(),
-  prescribingDoctor: z
+// Local date parts, so the day doesn't shift when converted to UTC
+function toISODate(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function getDaysLeft(expiryDate: string) {
+  return Math.max(
+    0,
+    Math.ceil((Date.parse(expiryDate) - Date.now()) / 86_400_000),
+  );
+}
+
+function isExpired(drug: Drug) {
+  return (
+    drug.condition === "expired" || Date.parse(drug.expiryDate) < Date.now()
+  );
+}
+
+function formatExpiry(expiryDate: string) {
+  return new Date(expiryDate).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+function isWithinSixMonths(date: Date) {
+  const now = new Date();
+  const cutoff = new Date();
+  cutoff.setMonth(cutoff.getMonth() - 6);
+  cutoff.setHours(0, 0, 0, 0);
+  return date >= cutoff && date <= now;
+}
+
+const nameSchema = (label: string) =>
+  z
     .string()
-    .min(1, { message: "Prescribing doctor is required" }),
-  dateOnSlip: z.date({ message: "Date on slip is required" }),
-  surgeryOrPractice: z.string().optional(),
+    .trim()
+    .min(3, { message: `${label} must be at least 3 characters` })
+    .max(100, { message: `${label} must be 100 characters or fewer` });
+
+const ENTER_PRESCRIPTION_SCHEMA = z.object({
+  patientName: nameSchema("Patient name"),
+  patientEmail: z.string().email({ message: "Enter a valid email address" }),
+  doctorName: nameSchema("Doctor name"),
+  issueDate: z
+    .date({ message: "Date on slip is required" })
+    .refine(isWithinSixMonths, {
+      message: "Date must be within the last 6 months",
+    }),
+  drugs: z
+    .array(
+      z.object({
+        drugId: z.string().min(1),
+        quantity: z.number().int().min(1),
+        dosage: z.string(),
+      }),
+    )
+    .min(1, { message: "Add at least one medicine" }),
 });
+
+type PrescriptionValues = z.infer<typeof ENTER_PRESCRIPTION_SCHEMA>;
+
+type Drug = {
+  id: string;
+  name: string;
+  expiryDate: string;
+  quantity: number;
+  batchNumber: string;
+  type: "pom" | "otc";
+  reorderAt: number;
+  pricePerUnit: number;
+  condition: "safe" | "sell_first" | "expired";
+};
 
 interface IEnterPrescriptionDialog {
   open: boolean;

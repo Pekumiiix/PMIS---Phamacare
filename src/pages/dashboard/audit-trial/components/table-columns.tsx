@@ -9,13 +9,7 @@ export function WhoColumn({ name, role }: { name: string; role: string }) {
   );
 }
 
-export function ActionColumn({
-  action,
-  tag,
-}: {
-  action: TAuditAction;
-  tag: TAuditCategory;
-}) {
+export function ActionColumn({ action, tag }: IActionColumn) {
   return (
     <div className="flex items-center gap-2">
       <div
@@ -56,3 +50,8 @@ const ACTION_CONFIG: Record<TAuditAction, string> = {
   scheduled_backup: "Scheduled Backup",
   password_reset: "Password Reset",
 };
+
+interface IActionColumn {
+  action: TAuditAction;
+  tag: TAuditCategory;
+}

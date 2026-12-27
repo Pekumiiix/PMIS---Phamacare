@@ -16,7 +16,7 @@ export function CurrentSaleItem() {
             <p className="text-base leading-6 text-[#101828] font-medium">
               Paracetamol 500mg
             </p>
-            <DrugTypeBadge type="over-the-counter" />
+            <DrugTypeBadge type="otc" />
           </div>
           <p className="text-xs leading-4 text-[#5B6474]">
             Batch PCM-2311 · exp 2 Dec 2026 ·{" "}

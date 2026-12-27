@@ -9,8 +9,8 @@ export interface ICreateBatchPayload {
   type: TDrugType;
   batchNumber: string;
   supplier: string;
-  fromOrder: string | undefined;
-  expiryDate: string;
+  fromOrder?: string | undefined;
+  expiryDate: Date;
   quantity: number;
   capsuleQuantity: number;
   reorderAt: number;

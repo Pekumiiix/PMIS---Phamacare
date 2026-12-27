@@ -1,5 +1,6 @@
 // Responses
 
+import type { TDrugType } from "./batch.type";
 import type { TRoleType } from "./user.type";
 
 export interface IGetReportResponse {
@@ -17,7 +18,7 @@ export interface IGetReportResponse {
   }[];
   topSellers: {
     name: string;
-    type: string;
+    type: TDrugType;
     units: number;
     takings: number;
   }[];
